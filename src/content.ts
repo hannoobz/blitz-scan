@@ -497,10 +497,7 @@ function renderGroups(o: Overlay) {
   o.groups.forEach((group, key) => {
     const { x0, y0, x1, y1 } = group.bbox
 
-    const averageHeight =
-      group.words.reduce((t, w) => t + (w.bbox.y1 - w.bbox.y0), 0) / group.words.length
-
-    const fontSize = averageHeight
+    const fontSize = (y1 - y0) * k
     const bboxWidth = (x1 - x0) * k
     const groupText = group.text.trim()
 
