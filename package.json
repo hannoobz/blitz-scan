@@ -1,0 +1,21 @@
+{
+  "name": "blitz-scan",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "build:prod": "node build.mjs --prod",
+    "typecheck": "tsc --noEmit",
+    "zip": "npm run build:prod && cd dist && zip -r ../blitz-scan.zip . -x '*.map'"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.9",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
