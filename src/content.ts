@@ -219,8 +219,8 @@ function mount(img: HTMLImageElement, labelText: string) {
 
   const bar = style(document.createElement('div'), {
     position: 'absolute',
-    top: '32px',
-    right: '32px',
+    top: '0px',
+    right: '0px',
     display: 'flex',
     gap: '4px',
     alignItems: 'center',
