@@ -219,8 +219,8 @@ function mount(img: HTMLImageElement, labelText: string) {
 
   const bar = style(document.createElement('div'), {
     position: 'absolute',
-    top: '-16px',
-    right: '-16px',
+    top: '32px',
+    right: '32px',
     display: 'flex',
     gap: '4px',
     alignItems: 'center',
@@ -230,12 +230,47 @@ function mount(img: HTMLImageElement, labelText: string) {
     font: '12px/1.2 system-ui, sans-serif',
     borderRadius: '6px',
     pointerEvents: 'auto',
-    maxWidth: '90%',
+    width: 'max-content',
+    maxWidth: 'calc(100vw - 16px)',
+    whiteSpace: 'nowrap',
   })
+
   const label = document.createElement('span')
   label.textContent = labelText
   bar.append(label)
   root.append(bar)
+
+  bar.style.cursor = 'grab'
+  bar.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return
+    if ((e.target as HTMLElement).closest('button, input, label')) return
+    e.preventDefault()
+    bar.setPointerCapture(e.pointerId)
+    bar.style.cursor = 'grabbing'
+
+    const barRect = bar.getBoundingClientRect()
+    const gx = e.clientX - barRect.left
+    const gy = e.clientY - barRect.top
+
+    const move = (ev: PointerEvent) => {
+      const rr = root.getBoundingClientRect()
+      style(bar, {
+        right: 'auto',
+        left: `${ev.clientX - rr.left - gx}px`,
+        top: `${ev.clientY - rr.top - gy}px`,
+      })
+    }
+    const up = (ev: PointerEvent) => {
+      bar.releasePointerCapture(ev.pointerId)
+      bar.style.cursor = 'grab'
+      bar.removeEventListener('pointermove', move)
+      bar.removeEventListener('pointerup', up)
+      bar.removeEventListener('pointercancel', up)
+    }
+    bar.addEventListener('pointermove', move)
+    bar.addEventListener('pointerup', up)
+    bar.addEventListener('pointercancel', up)
+  })
 
   const o: Overlay = {
     img,
@@ -315,6 +350,7 @@ function mount(img: HTMLImageElement, labelText: string) {
       border: '1px solid rgba(255,255,255,.35)',
       borderRadius: '4px',
       font: 'inherit',
+      width: 'fit-content'
     })
     b.textContent = text
     b.addEventListener('click', onClick)
