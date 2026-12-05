@@ -500,7 +500,7 @@ function renderGroups(o: Overlay) {
     const averageHeight =
       group.words.reduce((t, w) => t + (w.bbox.y1 - w.bbox.y0), 0) / group.words.length
 
-    const fontSize = averageHeight * 1.3 * k
+    const fontSize = averageHeight
     const bboxWidth = (x1 - x0) * k
     const groupText = group.text.trim()
 
@@ -528,7 +528,7 @@ function renderGroups(o: Overlay) {
       left: `${x0 * k - 2}px`,
       margin: '0',
       padding: '0',
-      fontFamily: 'Arial, sans-serif',
+      fontFamily: 'Arial',
       fontSize: `${fontSize}px`,
       lineHeight: 'normal',
       transform: `scaleX(${ratioW})`,
