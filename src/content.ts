@@ -10,22 +10,31 @@ const CONFIG = {
 }
 
 const CONF_KEY = 'ocrConfidence'
+const TEXT_KEY = 'textState'
 
-async function loadConfidence(): Promise<number> {
+const isShowText = (v: unknown): v is SHOWTEXT =>
+  typeof v === 'number' && v in SHOWTEXT
+
+const isConfidence = (v: unknown): v is number =>
+  typeof v === 'number' && v >= 0 && v <= 1
+
+async function load<T>(
+  key: string,
+  fallback: T,
+  validate: (v: unknown) => v is T,
+): Promise<T> {
   try {
-    const res = await chrome.storage.local.get(CONF_KEY)
-    const v = res[CONF_KEY]
-    return typeof v === 'number' && v >= 0 && v <= 1 ? v : CONFIG.minConfidence
+    const { [key]: v } = await chrome.storage.local.get({ [key]: fallback })
+    return validate(v) ? v : fallback
   } catch {
-    return CONFIG.minConfidence
+    return fallback
   }
 }
 
-function saveConfidence(v: number) {
+async function save<T>(key: string, value: T): Promise<void> {
   try {
-    chrome.storage.local.set({ [CONF_KEY]: v })
-  } catch {
-  }
+    await chrome.storage.local.set({ [key]: value })
+  } catch { }
 }
 
 enum SHOWTEXT {
@@ -355,12 +364,22 @@ function mount(img: HTMLImageElement, labelText: string) {
     b.textContent = text
     b.addEventListener('click', onClick)
     bar.append(b)
+    return b
   }
 
-  btn('Text', () => {
+  const showText = btn('Text', () => {
     o.showText = (o.showText + 1) % Math.floor(Object.keys(SHOWTEXT).length / 2)
+    save(TEXT_KEY, o.showText)
     applyVisibility(o)
   })
+
+  load(TEXT_KEY, CONFIG.showTextByDefault, isShowText).then((v) => {
+    if (overlay !== o) return
+    o.showText = v
+    showText.value = String(v)
+    applyVisibility(o)
+  })
+
   btn('Boxes', () => {
     o.showBoxes = !o.showBoxes
     applyVisibility(o)
@@ -369,11 +388,11 @@ function mount(img: HTMLImageElement, labelText: string) {
     const value = (e.target as HTMLInputElement).valueAsNumber
     if (Number.isNaN(value)) return
     o.confidence = Math.min(1, Math.max(0, value))
-    saveConfidence(o.confidence)
+    save(CONF_KEY, o.confidence)
     if (o.words.length) regroup(o)
   });
 
-  loadConfidence().then((v) => {
+  load(CONF_KEY, CONFIG.minConfidence, isConfidence).then((v) => {
     if (overlay !== o) return
     o.confidence = v
     confidenceInput.value = String(v)
@@ -467,26 +486,40 @@ function place(o: Overlay) {
 
 function applyVisibility(o: Overlay) {
   let style: string;
+  let bgColor: string;
+  let border: string;
   switch (o.showText) {
     case SHOWTEXT.INVIS:
       style = `rgba(255,255,255,0)`
+      bgColor = `rgba(255, 0, 0, 0.045`
+      border = '1px solid rgba(255, 0, 0, 0.95)'
       break;
     case SHOWTEXT.BLACK:
       style = `rgba(0,0,0,1)`
+      bgColor = `rgba(255, 255, 255, 0.95`
+      border = '1px solid rgba(0, 0, 0, 0.95)'
       break;
     case SHOWTEXT.WHITE:
       style = `rgba(255,255,255,1)`
+      bgColor = `rgba(0, 0, 0, 0.75`
+      border = '1px solid rgba(0, 0, 0, 0.95)'
       break;
     case SHOWTEXT.RED:
       style = `rgba(255,0,0,1)`
+      bgColor = `rgba(255, 255, 255, 0.75`
+      border = '1px solid rgba(0, 0, 0, 0.95)'
       break;
     default:
       style = `rgba(255,255,255,1)`
+      bgColor = `rgba(255, 0, 0, 0.045`
+      border = '1px solid rgba(255, 0, 0, 0.35)'
       break;
   }
   o.layer.style.color = style
   o.layer.querySelectorAll<HTMLElement>('[data-ocr-box]').forEach((b) => {
     b.style.display = o.showBoxes ? 'block' : 'none'
+    b.style.backgroundColor = bgColor
+    b.style.border = border
   })
 }
 
@@ -512,8 +545,6 @@ function renderGroups(o: Overlay) {
       width: `${bboxWidth}px`,
       height: `${(y1 - y0) * k}px`,
       boxSizing: 'border-box',
-      border: '1px solid rgba(255, 0, 0, 0.35)',
-      backgroundColor: 'rgba(255, 0, 0, 0.045)',
       pointerEvents: 'none',
       zIndex: '1',
     })
@@ -522,7 +553,7 @@ function renderGroups(o: Overlay) {
     const text = style(document.createElement('div'), {
       position: 'absolute',
       top: `${y0 * k - 2}px`,
-      left: `${x0 * k - 2}px`,
+      left: `${x0 * k}px`,
       margin: '0',
       padding: '0',
       fontFamily: 'Arial',
