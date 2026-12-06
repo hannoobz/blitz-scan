@@ -1,6 +1,12 @@
 {
   "manifest_version": 3,
   "name": "blitzScan: Image to Text Scanner",
+   "icons": {
+   "16": "./icons/16.png",
+   "32": "./icons/32.png",
+   "48": "./icons/48.png",
+   "128": "./icons/128.png"
+ },
   "version": "0.3.0",
   "description": "Right-click the image to scan it, then highlight the text you want to extract.",
   "minimum_chrome_version": "116",
