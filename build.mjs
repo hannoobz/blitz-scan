@@ -1,5 +1,5 @@
 import { build } from 'esbuild'
-import { copyFileSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const prod = process.argv.includes('--prod')
@@ -27,6 +27,7 @@ await build({
 })
 
 copyFileSync('src/manifest.json', join(out, 'manifest.json'))
+cpSync('src/icons/', join(out, 'icons'), { recursive: true });
 copyFileSync('src/offscreen.html', join(out, 'offscreen.html'))
 
 const t = join(out, 'tesseract')
